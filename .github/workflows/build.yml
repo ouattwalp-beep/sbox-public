@@ -1,0 +1,63 @@
+name: Build s&box
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Install native runtime dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libvulkan1 \
+            libgl1 \
+            libx11-6 \
+            libxext6 \
+            libxrandr2 \
+            libxi6 \
+            libxcursor1 \
+            libxinerama1 \
+            libfreetype6 \
+            libfontconfig1 \
+            libssl3 \
+            zlib1g \
+            ca-certificates \
+            curl \
+            zip
+
+      - name: Cache s&box downloaded artifacts
+        uses: actions/cache@v4
+        with:
+          path: |
+            game/bin
+            ~/.nuget/packages
+          key: sbox-linux-${{ hashFiles('**/Directory.Packages.props', '**/*.csproj', 'Setup.sh') }}
+          restore-keys: |
+            sbox-linux-
+
+      - name: Run bootstrap
+        run: |
+          chmod +x ./Setup.sh
+          ./Setup.sh --verbose
+
+      - name: Zip everything and upload artifact
+        run: |
+          cd ..
+          zip -r -y "$GITHUB_WORKSPACE/sbox-linux-full.zip" "$(basename "$GITHUB_WORKSPACE")" \
+            -x "*/.git/*" \
+            -x "*/.github/*"
+
+      - name: Upload zip artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbox-linux-full-zip
+          path: sbox-linux-full.zip
+          retention-days: 7
