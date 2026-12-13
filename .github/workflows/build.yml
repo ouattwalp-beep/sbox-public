@@ -45,19 +45,15 @@ jobs:
 
       - name: Run bootstrap
         run: |
-          chmod +x ./Setup.sh
           ./Setup.sh --verbose
 
-      - name: Zip everything and upload artifact
+      - name: Zip game folder
         run: |
-          cd ..
-          zip -r -y "$GITHUB_WORKSPACE/sbox-linux-full.zip" "$(basename "$GITHUB_WORKSPACE")" \
-            -x "*/.git/*" \
-            -x "*/.github/*"
+          zip -r -y sbox-linux-game.zip game/
 
       - name: Upload zip artifact
         uses: actions/upload-artifact@v4
         with:
-          name: sbox-linux-full-zip
-          path: sbox-linux-full.zip
+          name: sbox-linux-game-zip
+          path: sbox-linux-game.zip
           retention-days: 7
